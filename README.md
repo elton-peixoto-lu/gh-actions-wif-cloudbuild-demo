@@ -34,4 +34,4 @@ Nenhuma chave JSON é gerada ou armazenada como secret. A permissão
 a autorização real acontece nas condições do Workload Identity Provider e
 no binding IAM da service account.
 
-Artigo completo com o passo a passo de implantação: *(link do artigo)*.
+Artigo completo com o passo a passo de implantação: [cloudforall.com.br/blog/github-actions-wif-cloud-build](https://cloudforall.com.br/blog/github-actions-wif-cloud-build/).
