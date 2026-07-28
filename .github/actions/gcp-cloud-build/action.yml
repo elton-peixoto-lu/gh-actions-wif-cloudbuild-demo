@@ -1,0 +1,99 @@
+name: "Google Cloud Build with WIF"
+description: "Authenticates to Google Cloud through Workload Identity Federation and submits a Cloud Build"
+
+inputs:
+  project_id:
+    description: "Google Cloud project ID"
+    required: true
+
+  workload_identity_provider:
+    description: "Full Workload Identity Provider resource name"
+    required: true
+
+  service_account:
+    description: "Google Cloud service account email"
+    required: true
+
+  build_config:
+    description: "Path to the Cloud Build configuration"
+    required: false
+    default: "cloudbuild.yaml"
+
+  source:
+    description: "Source directory submitted to Cloud Build"
+    required: false
+    default: "."
+
+  substitutions:
+    description: "Cloud Build substitutions, without the --substitutions flag"
+    required: false
+    default: ""
+
+outputs:
+  project_id:
+    description: "Google Cloud project used by the build"
+    value: ${{ steps.result.outputs.project_id }}
+
+runs:
+  using: "composite"
+
+  steps:
+    - name: Authenticate to Google Cloud
+      id: auth
+      uses: google-github-actions/auth@v3
+      with:
+        project_id: ${{ inputs.project_id }}
+        workload_identity_provider: ${{ inputs.workload_identity_provider }}
+        service_account: ${{ inputs.service_account }}
+        create_credentials_file: true
+        export_environment_variables: true
+
+    - name: Install Google Cloud CLI
+      uses: google-github-actions/setup-gcloud@v3
+      with:
+        project_id: ${{ inputs.project_id }}
+
+    - name: Validate authentication
+      shell: bash
+      run: |
+        set -euo pipefail
+
+        echo "Authenticated account:"
+        gcloud auth list --filter=status:ACTIVE \
+          --format="value(account)"
+
+        echo "Configured project:"
+        gcloud config get-value project
+
+    - name: Submit Cloud Build
+      shell: bash
+      env:
+        PROJECT_ID: ${{ inputs.project_id }}
+        BUILD_CONFIG: ${{ inputs.build_config }}
+        SOURCE: ${{ inputs.source }}
+        SUBSTITUTIONS: ${{ inputs.substitutions }}
+      run: |
+        set -euo pipefail
+
+        args=(
+          builds
+          submit
+          "${SOURCE}"
+          "--project=${PROJECT_ID}"
+          "--config=${BUILD_CONFIG}"
+        )
+
+        if [[ -n "${SUBSTITUTIONS}" ]]; then
+          args+=("--substitutions=${SUBSTITUTIONS}")
+        fi
+
+        gcloud "${args[@]}"
+
+    - name: Publish action outputs
+      id: result
+      shell: bash
+      env:
+        PROJECT_ID: ${{ inputs.project_id }}
+      run: |
+        set -euo pipefail
+        echo "project_id=${PROJECT_ID}" >> "${GITHUB_OUTPUT}"

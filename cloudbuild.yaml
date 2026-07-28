@@ -1,0 +1,27 @@
+steps:
+  - id: "build-container"
+    name: "gcr.io/cloud-builders/docker"
+    args:
+      - "build"
+      - "-t"
+      - "${_IMAGE}"
+      - "."
+
+  - id: "push-container"
+    name: "gcr.io/cloud-builders/docker"
+    args:
+      - "push"
+      - "${_IMAGE}"
+
+images:
+  - "${_IMAGE}"
+
+substitutions:
+  _IMAGE: "us-central1-docker.pkg.dev/$PROJECT_ID/apps/demo:latest"
+  _GITHUB_SHA: "unknown"
+  _GITHUB_REPOSITORY: "unknown"
+  _GITHUB_RUN_ID: "unknown"
+
+options:
+  logging: CLOUD_LOGGING_ONLY
+  substitution_option: ALLOW_LOOSE

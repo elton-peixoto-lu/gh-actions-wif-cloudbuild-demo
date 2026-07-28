@@ -1,0 +1,29 @@
+name: Build with Google Cloud Build
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Submit Google Cloud Build
+        uses: ./.github/actions/gcp-cloud-build
+        with:
+          project_id: gh-actions-wif-demo
+          workload_identity_provider: projects/573666774426/locations/global/workloadIdentityPools/github-actions/providers/github
+          service_account: github-cloud-build@gh-actions-wif-demo.iam.gserviceaccount.com
+          build_config: cloudbuild.yaml
+          source: .
+          substitutions: "_IMAGE=us-central1-docker.pkg.dev/gh-actions-wif-demo/apps/demo:${{ github.sha }},_GITHUB_SHA=${{ github.sha }},_GITHUB_REPOSITORY=${{ github.repository }},_GITHUB_RUN_ID=${{ github.run_id }}"
